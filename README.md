@@ -98,6 +98,29 @@ On CUDA, the first generation loads the selected model; it remains active until
 you select a different model. On a Mac with only MLX models installed,
 `scripts/start.sh` automatically uses MLX-only mode.
 
+### If the local address is already in use
+
+If startup ends with `OSError: [Errno 48] Address already in use`, another
+process is already listening on the local address (usually port `8765`). This
+can happen on both macOS and Linux after an earlier playground session was left
+running. First, identify the process:
+
+```bash
+lsof -nP -iTCP:8765 -sTCP:LISTEN
+```
+
+If it is an earlier playground session, stop it gracefully in its terminal with
+`Ctrl-C`. Otherwise, after confirming the PID belongs to a process you intend
+to stop, run `kill <PID>` and start the playground again. To keep the existing
+process running, choose another local port instead:
+
+```bash
+FISH_LAB_PORT=8766 bash scripts/start.sh
+```
+
+Then open the address printed by the command. The same `FISH_LAB_PORT` setting
+works with `scripts/start-cuda.sh` on Linux/NVIDIA systems.
+
 ## Using the playground
 
 Choose a model, write a script, then generate. Square-bracket directions such
@@ -145,11 +168,21 @@ so it is appropriate for sustained warm testing rather than one-shot output.
 
 ### Apple Silicon / MLX
 
-The retained Apple reference is an M5 Pro MLX 4-bit profile: two warm
-no-reference runs averaged **1.64 s** for **1.811 s** of WAV (RTF about
-**0.906**). Run **Run benchmark** after installing your selected Mac models;
-the resulting local figures should become the next public Apple hardware-profile
-table before release.
+The current Apple reference was measured on a MacBook Pro with an Apple M5 Pro
+(18-core CPU), 64 GB unified memory, and macOS 26.5.2. It uses the pinned
+MLX 0.32.0 / mlx-speech 0.4.3 runtime, the MLX model revisions in
+[MODEL_PROVENANCE.md](MODEL_PROVENANCE.md), a fixed seeded prompt, and three
+warm no-reference requests. Values are end-to-end WAV response times.
+
+| Model | Cold total | Cold audio | Cold RTF | Warm total (mean) | Warm audio (mean) | Warm RTF (mean) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| MLX 4-bit | 5.77 s | 5.341 s | 1.080 | 4.993 s | 5.341 s | 0.935 |
+| MLX 8-bit | 8.19 s | 4.830 s | 1.696 | 7.043 s | 5.573 s | 1.264 |
+
+See [the detailed Apple benchmark record](benchmarks/RESULTS.md) for the
+individual runs and test controls. Re-run **Run benchmark** after installing
+your selected Mac models; local hardware, model revisions, and runtime state
+can materially change these figures.
 
 ## Uninstall
 

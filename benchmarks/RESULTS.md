@@ -1,9 +1,41 @@
-# Fish S2 Pro MLX 4-bit experiment log
+# Fish S2 Pro MLX benchmark record
 
-This log records the experiments run against the local 4-bit MLX model. The
-tests use MLX-only mode on the M5 Pro test machine, the compact script `A short
-four bit speed check.`, and the browser bridge. All benchmarks use the same
-benchmark script and report end-to-end WAV response time.
+This is the current publishable Apple benchmark record. The test ran through
+the browser bridge on a MacBook Pro with an Apple M5 Pro (18-core CPU), 64 GB
+unified memory, and macOS 26.5.2. It uses the pinned MLX 0.32.0 / mlx-speech
+0.4.3 runtime, the MLX model revisions in
+[MODEL_PROVENANCE.md](../MODEL_PROVENANCE.md), and reports end-to-end WAV
+response time.
+
+## Current results — 2026-07-30
+
+The fixed no-reference input was:
+
+```text
+This is a steady Fish Speech benchmark line, spoken clearly at a natural pace.
+```
+
+The seed was `20260730`. Each model has one cold request followed by three
+warm requests. `server_total_seconds` includes all browser-bridge and model
+generation work; `real_time_factor` is total time divided by generated WAV
+duration. No optional performance profile was enabled.
+
+| Model | Request | Total s | Audio s | RTF |
+| --- | --- | ---: | ---: | ---: |
+| MLX 4-bit | Cold | 5.770 | 5.341 | 1.080 |
+| MLX 4-bit | Warm 1 | 5.020 | 5.341 | 0.940 |
+| MLX 4-bit | Warm 2 | 4.980 | 5.341 | 0.932 |
+| MLX 4-bit | Warm 3 | 4.980 | 5.341 | 0.932 |
+| MLX 4-bit | Warm mean | 4.993 | 5.341 | 0.935 |
+| MLX 8-bit | Cold | 8.190 | 4.830 | 1.696 |
+| MLX 8-bit | Warm 1 | 7.890 | 5.573 | 1.416 |
+| MLX 8-bit | Warm 2 | 6.650 | 5.573 | 1.193 |
+| MLX 8-bit | Warm 3 | 6.590 | 5.573 | 1.183 |
+| MLX 8-bit | Warm mean | 7.043 | 5.573 | 1.264 |
+
+The current 4-bit profile is real-time on this hardware; the 8-bit profile is
+slower but remains useful as the higher-precision MLX comparison. These are
+hardware-specific results, not universal performance guarantees.
 
 ## Retained improvements
 
@@ -15,13 +47,6 @@ benchmark script and report end-to-end WAV response time.
 | Prepared reference cache | The first new reference spent about 0.61 s encoding voice tokens; repeat requests skip it. | Kept |
 | Prepared WAV cache | Repeat browser uploads skip M4A-to-WAV conversion. | Kept |
 | Phase headers and seeded benchmark | Reports prompt, prefill, autoregressive, codec, serialization, cache states, and a short WAV hash. | Kept |
-
-With the current retained path and `--seed 42`, two warm no-reference runs at
-the normal 1024-token ceiling averaged **1.64 s** for 1.811 s of WAV. Two warm
-runs with the cached 21-second reference averaged **4.10 s** for 2.833 s of
-WAV. Reference duration matters: a cached 5-second clip averaged 2.97 s in a
-separate two-run test, versus 4.36 s for the 21-second clip under the same
-unseeded workload.
 
 ## Rejected or deferred experiments
 
@@ -35,6 +60,13 @@ unseeded workload.
 | Speculative decoding / distillation | No Fish S2-compatible draft model, training corpus, or supported runtime path is present locally. | Deferred; it requires a separate training project. |
 
 ## Run the canonical benchmark
+
+Run **Run benchmark** from the browser to exercise every installed compatible
+Apple model with the same settings as this record. The JSON result is written
+locally to `benchmarks/results/local-apple.json` and intentionally remains
+untracked.
+
+For the legacy MLX 4-bit microbenchmark, use:
 
 ```bash
 FISH_LAB_MODE=mlx bash scripts/start.sh
