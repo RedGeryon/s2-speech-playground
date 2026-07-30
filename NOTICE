@@ -1,0 +1,29 @@
+# Third-party notices
+
+S2 Speech Playground is an unofficial, independent local testing tool. It is
+not affiliated with, endorsed by, or sponsored by Fish Audio. It does not
+include Fish Audio source code or model weights; its installers download them
+locally at the user's direction.
+
+Built with Fish Audio.
+
+Fish Audio S2 Pro and the model downloads selected by this project are subject
+to the Fish Audio Research License, not this repository's MIT license. The
+required attribution notice is retained below:
+
+> This model is licensed under the Fish Audio Research License, Copyright © 39 AI, INC. All Rights Reserved.
+
+The complete upstream license is included at
+`THIRD_PARTY_LICENSES/FISH_AUDIO_RESEARCH_LICENSE.md` and is authoritative at
+https://huggingface.co/fishaudio/s2-pro/blob/main/LICENSE.md.
+
+The Fish Audio name and logos are trademarks of their respective owner. This
+project uses no Fish Audio logo and does not grant any trademark rights.
+
+See `MODEL_PROVENANCE.md` for model cards, source repositories, and license
+scope.
+
+Community conversions and quantizations are maintained by their respective
+upstream authors. This repository only references those user-selected sources;
+it does not independently audit or guarantee their safety, quality, or
+availability. Review them before installation.

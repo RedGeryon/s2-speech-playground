@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#09141f" />
+    <title>S2 Speech Playground</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">S2 SPEECH PLAYGROUND · LOCAL MODEL TESTING</p>
+          <h1>S2 Speech Playground</h1>
+          <p class="subtitle">An unofficial local playground built with Fish Audio S2 Pro.</p>
+        </div>
+        <div id="health" class="status status-waiting" aria-live="polite">Checking Fish Speech…</div>
+      </header>
+
+      <section class="workspace">
+        <div class="composer card">
+          <label for="script">Script <span class="info-tip" tabindex="0" data-tip="S2 interprets freeform bracketed directions such as [whisper in a small voice], [professional broadcast tone], [pitch up], and non-verbal cues. Tags guide delivery probabilistically; they are not guaranteed speaker selectors.">ⓘ</span></label>
+          <div id="performance-estimate" class="performance-panel">
+            <div class="split-heading">
+              <h2>Generation estimate</h2>
+              <span id="performance-source">Awaiting benchmark</span>
+            </div>
+            <p id="performance-context" class="help">Select a model and run a local benchmark to estimate this script.</p>
+            <p id="generation-timer" class="generation-timer" aria-live="polite">Not generating</p>
+          </div>
+          <textarea id="script" rows="12" spellcheck="true">[warm, friendly] Welcome to the Fish Speech Labs test. [short pause] Try a tag, switch a model, and compare the result.</textarea>
+          <p id="long-form-warning" class="long-form-warning hidden" role="alert"></p>
+          <div class="tag-bar" aria-label="Insert a Fish Speech tag">
+            <button type="button" data-insert="[whispering] ">Whisper</button>
+            <button type="button" data-insert="[excited] ">Excited</button>
+            <button type="button" data-insert="[sad] ">Sad</button>
+            <button type="button" data-insert="[angry] ">Angry</button>
+            <button type="button" data-insert="[laughing] ">Laugh</button>
+            <button type="button" data-insert="[sigh] ">Sigh</button>
+            <button type="button" data-insert="[long pause] ">Pause</button>
+            <button type="button" data-insert="[emphasis] ">Emphasis</button>
+            <button type="button" data-insert="&lt;|speaker:0|&gt; ">Speaker 0</button>
+            <button type="button" data-insert="&lt;|speaker:1|&gt; ">Speaker 1</button>
+          </div>
+          <div class="inline-input">
+            <label for="custom-tag">Custom direction</label>
+            <input id="custom-tag" placeholder="e.g. professional broadcast tone" />
+            <button id="add-custom-tag" type="button">Insert tag</button>
+          </div>
+        </div>
+
+        <aside class="controls card">
+          <div id="fish-controls">
+            <label for="fish-model">Local Fish model <span class="info-tip" tabindex="0" data-tip="On Linux/CUDA, choose any downloaded CUDA model. The selected one loads on the first generation and remains in VRAM until you choose another. On Apple, only compatible PyTorch/MLX choices appear.">ⓘ</span>
+              <select id="fish-model">
+                <option value="pytorch">Detecting local runtime…</option>
+              </select>
+            </label>
+            <p id="fish-model-help" class="help">Full model supports saved references, multiple clips, and streaming WAV.</p>
+            <p class="help tag-note"><strong>Voice directions:</strong> <code>[male voice]</code> is a soft style/timbre cue, not a deterministic voice switch. Use a consented reference clip with its exact transcript to anchor a specific voice; then use tags to change delivery.</p>
+            <details class="control-section" open>
+              <summary><span>Generation settings</span><small>Sampling, output, cache</small></summary>
+
+              <div class="field-grid">
+              <label>Temperature <span class="info-tip" tabindex="0" data-tip="Sampling randomness. Lower is steadier; higher is more varied. The local S2 server accepts 0.1–1.0.">ⓘ</span><output id="temperature-value">0.80</output><input id="temperature" type="range" min="0.1" max="1" step="0.01" value="0.8" /></label>
+              <label>Top-P <span class="info-tip" tabindex="0" data-tip="Nucleus sampling: limits candidates to the most likely cumulative probability. Lower is more predictable; higher permits more variation. Range 0.1–1.0.">ⓘ</span><output id="top-p-value">0.80</output><input id="top-p" type="range" min="0.1" max="1" step="0.01" value="0.8" /></label>
+              <label>Repetition penalty <span class="info-tip" tabindex="0" data-tip="Discourages repeated generated tokens. Around 1.1 is a useful default; too high can make speech unstable. Range 0.9–2.0.">ⓘ</span><output id="repetition-value">1.10</output><input id="repetition" type="range" min="0.9" max="2" step="0.01" value="1.1" /></label>
+              <label>Chunk length <span class="info-tip" tabindex="0" data-tip="Text is split into iterative chunks. Smaller chunks can improve responsiveness on long scripts; larger chunks preserve more context. The local server validates 100–1000.">ⓘ</span><output id="chunk-length-value">300</output><input id="chunk-length" type="range" min="100" max="1000" step="10" value="300" /></label>
+              <label for="max-tokens">Maximum tokens <span class="info-tip" tabindex="0" data-tip="Upper bound on semantic audio tokens. It limits maximum duration and memory; it does not guarantee a specific length. Use a short input for comparable speed tests.">ⓘ</span><input id="max-tokens" type="number" min="0" max="4096" value="1024" /></label>
+              <label for="seed">Seed <span class="info-tip" tabindex="0" data-tip="A fixed integer makes stochastic sampling more repeatable with the same model, parameters, and reference. Leave empty for a new random result.">ⓘ</span><input id="seed" type="number" placeholder="Random" /></label>
+              <label for="format">Output format <span class="info-tip" tabindex="0" data-tip="WAV is required for streaming and best for analysis. MP3/Opus are compressed delivery formats; PCM is raw audio bytes.">ⓘ</span><select id="format"><option value="mp3">MP3</option><option value="wav">WAV</option><option value="opus">Opus</option><option value="pcm">PCM</option></select></label>
+              <label for="reference-id">Saved reference ID <span class="info-tip" tabindex="0" data-tip="For the local server, this is the name of a local references/&lt;ID&gt;/ folder containing audio files and matching .lab transcripts—not a Fish Audio cloud voice ID. Browser-uploaded clips are temporary and get a generated ID for one request.">ⓘ</span><input id="reference-id" placeholder="Optional local folder ID" /></label>
+              </div>
+
+              <div class="switches">
+              <label><input id="normalize" type="checkbox" checked /> Normalize numbers and text <span class="info-tip" tabindex="0" data-tip="Uses the model's English/Chinese text normalization to improve stability around numbers and text forms.">ⓘ</span></label>
+              <label><input id="memory-cache" type="checkbox" checked /> Cache reference voice <span class="info-tip" tabindex="0" data-tip="Keeps encoded reference audio in the active model process. It speeds repeat use of the same saved reference ID; it is cleared when you switch CUDA models or restart the lab.">ⓘ</span></label>
+              <label><input id="streaming" type="checkbox" /> Stream WAV while generating <span class="info-tip" tabindex="0" data-tip="Requests streamed WAV output from the PyTorch server. The MLX runner and compressed formats do not support this option.">ⓘ</span></label>
+              </div>
+            </details>
+
+            <details class="control-section">
+              <summary><span>Long-form audio</span><small>For scripts beyond one request</small></summary>
+              <div class="long-form-panel">
+              <label><input id="long-form" type="checkbox" /> Long-form WAV <span class="info-tip" tabindex="0" data-tip="Splits a very long script at sentence boundaries, sends each chunk below the model token limit while keeping the selected model and reference warm, then joins the WAV chunks. It is available on the PyTorch/CUDA server only.">ⓘ</span></label>
+              <label for="long-form-chars">Characters per chunk <span class="info-tip" tabindex="0" data-tip="A conservative text boundary, not an audio-token setting. Smaller chunks reduce truncation risk; larger chunks preserve more context. 900 is a good starting point.">ⓘ</span><input id="long-form-chars" type="number" min="250" max="4000" step="50" value="900" /></label>
+              <p id="long-form-estimate" class="help">Enable long-form mode to see a local hardware estimate.</p>
+              </div>
+            </details>
+
+            <details class="control-section">
+              <summary><span>Voice reference</span><small>Optional cloning audio</small></summary>
+              <div class="reference-header">
+                <div>
+                <h2>Voice reference (optional) <span class="info-tip" tabindex="0" data-tip="An audio clip plus its exact transcript gives the model an in-context voice example. This is the reliable way to preserve a particular voice; use only voices you have permission to clone.">ⓘ</span></h2>
+                <p>Without a reference, Fish creates its synthetic default voice. Add 5–10 seconds of clear audio for the fastest cloning tests, or up to 30 seconds when a voice needs more detail. Always include its exact transcript and use only a voice you have permission to clone.</p>
+                </div>
+                <button id="add-reference" type="button" class="secondary">Add clip</button>
+              </div>
+              <div id="references"></div>
+            </details>
+          </div>
+
+          <button id="generate" type="button" class="generate">Generate audio</button>
+          <p id="message" class="message" aria-live="polite">Ready when you are.</p>
+
+          <details class="control-section benchmark-section" open>
+            <summary><span>Benchmark this install <span id="benchmark-badge" class="benchmark-badge hidden">✓ Saved</span></span><small>Hardware timing</small></summary>
+            <div id="benchmark-panel" class="benchmark-panel">
+              <div>
+                <p id="benchmark-status" class="help">Uses every compatible installed model, one cold switch, and three warm short WAV runs. Results stay local.</p>
+                <progress id="benchmark-progress" class="hidden" value="0" max="1"></progress>
+              </div>
+              <button id="run-benchmark" type="button" class="secondary">Run benchmark</button>
+            </div>
+          </details>
+        </aside>
+      </section>
+
+      <section class="results">
+        <div class="results-heading">
+          <div>
+            <p class="eyebrow">LOCAL HISTORY</p>
+            <h2>Generations</h2>
+          </div>
+          <button id="clear-history" type="button" class="secondary">Clear history</button>
+        </div>
+        <div id="history" class="history" aria-live="polite"></div>
+      </section>
+    </main>
+    <template id="reference-template">
+      <article class="reference-card">
+        <div class="reference-title"><strong>Speaker <span class="speaker-number"></span></strong><button type="button" class="remove-reference secondary">Remove</button></div>
+        <label>Audio clip<input class="reference-audio" type="file" accept="audio/*" /></label>
+        <label>Exact transcript<textarea class="reference-text" rows="3" placeholder="What is spoken in this clip?"></textarea></label>
+      </article>
+    </template>
+    <script src="/app.js"></script>
+  </body>
+</html>

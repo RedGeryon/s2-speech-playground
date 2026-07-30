@@ -1,0 +1,4 @@
+# Direct Apple Silicon runtime requirements. Resolve this file into
+# requirements-mlx.lock and test it on Apple Silicon before upgrading.
+mlx-speech==0.4.3
+huggingface-hub[hf_xet]==1.26.0

@@ -1,0 +1,38 @@
+# Local model data and upstream checkouts
+checkpoints/
+vendor/
+runtime/
+references/
+
+# Local Python environments and bytecode
+.mlx-venv/
+.mlx-speech-venv/
+.venv/
+.direnv/
+__pycache__/
+*.py[cod]
+
+# Per-machine outputs and benchmark measurements
+benchmarks/results/
+*.wav
+*.mp3
+*.opus
+*.pcm
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# OS, editor, and test-tool artifacts
+.DS_Store
+*.swp
+.idea/
+.vscode/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+Thumbs.db
