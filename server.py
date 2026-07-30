@@ -136,7 +136,10 @@ def benchmark_summary() -> dict[str, Any]:
     if platform_name == "apple":
         return {
             "source": "M5 Pro MLX reference",
-            "models": {"mlx_4bit": {"rtf": 0.906}},
+            "models": {
+                "mlx_4bit": {"rtf": 0.935},
+                "mlx_8bit": {"rtf": 1.264},
+            },
         }
     return {"source": "No local benchmark yet", "models": {}}
 
