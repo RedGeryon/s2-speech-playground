@@ -42,7 +42,10 @@ jobs:
           ! git ls-files | grep -E '(^|/)(checkpoints|vendor|runtime|references)/|\.safetensors$|\.pth$|\.wav$|\.mp3$'
 
   dependency-review:
-    if: github.event_name == 'pull_request'
+    # GitHub rejects this action until Dependency Graph is enabled for the
+    # repository. Enable it after that prerequisite is met by setting the
+    # repository variable DEPENDENCY_REVIEW_ENABLED to "true".
+    if: github.event_name == 'pull_request' && vars.DEPENDENCY_REVIEW_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

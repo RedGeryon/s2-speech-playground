@@ -8,20 +8,28 @@ voice quality.
 
 ## How to read the benchmark profiles
 
-The CUDA benchmark compares only the downloaded FP8 and NF4 models. Both
-profiles use the same fixed seeded prompt, resident-model supervisor, bounded
-reference/WAV caches, model revisions, and three warm runs. Those shared
-features are test-harness behavior, not a claimed advantage of one profile.
+The CUDA and Apple MLX benchmarks use the same fixed seeded prompt and three
+warm runs within each platform. Every profile pair holds model revisions,
+hardware, reference-audio presence, and benchmark input constant; a profile
+isolates only the runtime behavior named in its row.
 
-| Profile | Enabled specifically for this profile | Intended use | Important trade-off |
-| --- | --- | --- | --- |
-| `baseline` | No optional CUDA environment tuning; no upstream `--compile` flag | A conservative comparison and short sessions | Slower repeated generations on the measured RTX 4090 |
-| `optimized` | `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, `CUDA_MODULE_LOADING=LAZY`, and the upstream Fish Speech `--compile` flag | Sustained, repeated generation with a selected model kept warm | The first load/generation compiles and can take substantially longer |
+| Platform | Profile | Enabled specifically for this profile | Intended use | Important trade-off |
+| --- | --- | --- | --- | --- |
+| CUDA | `baseline` | No optional CUDA environment tuning; no upstream `--compile` flag | A conservative comparison and short sessions | Slower repeated generations on the measured RTX 4090 |
+| CUDA | `optimized` | `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, `CUDA_MODULE_LOADING=LAZY`, and the upstream Fish Speech `--compile` flag | Sustained, repeated generation with a selected model kept warm | The first load/generation compiles and can take substantially longer |
+| Apple MLX | `baseline` | Upstream per-request AR compilation and full requested-token KV allocation | A direct control for the retained MLX runtime changes | Extra compiler-wrapper work and larger short-request cache allocation |
+| Apple MLX | `optimized` | Compiled AR callable retained per loaded model and grow-on-demand KV cache | Sustained interactive MLX use and short generations | The first request creates the retained callable; a long response can pay a cache-growth cost |
 
 `FISH_LAB_OPTIMIZATIONS=1` enables the two CUDA environment settings.
 `FISH_LAB_COMPILE=1` independently enables `--compile`. The documented
 optimized experiment uses both. They are opt-in environment variables, not the
 default launch behavior.
+
+`FISH_LAB_MLX_OPTIMIZATIONS=0` selects the Apple baseline and
+`FISH_LAB_MLX_OPTIMIZATIONS=1` selects the Apple optimized profile. Apple
+defaults to the optimized profile to preserve normal playground performance;
+use the exact paired commands in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md)
+when reporting a comparison.
 
 The RTX 4090 prototype figures and exact command lines are in
 [`benchmarks/RESULTS_CUDA.md`](benchmarks/RESULTS_CUDA.md). They are hardware-

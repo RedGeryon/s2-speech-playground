@@ -136,7 +136,10 @@ single request is likely to truncate.
 Use **Run benchmark** after installation. It runs each installed, compatible
 model with one cold load/switch and three warm short generations, stores the
 result locally in `benchmarks/results/`, and uses it for the generation estimate
-and elapsed-time display. Results stay on the machine.
+and elapsed-time display. Results stay on the machine. For a publishable Apple
+baseline-versus-optimized comparison, use the two terminal commands in
+[the Apple benchmark record](benchmarks/RESULTS.md); each profile needs a fresh
+lab start.
 
 ## Reference benchmark profiles
 
@@ -168,21 +171,26 @@ so it is appropriate for sustained warm testing rather than one-shot output.
 
 ### Apple Silicon / MLX
 
-The current Apple reference was measured on a MacBook Pro with an Apple M5 Pro
-(18-core CPU), 64 GB unified memory, and macOS 26.5.2. It uses the pinned
-MLX 0.32.0 / mlx-speech 0.4.3 runtime, the MLX model revisions in
+The current optimized Apple reference was measured on a MacBook Pro with an
+Apple M5 Pro (18-core CPU), 64 GB unified memory, and macOS 26.5.2. It uses the
+pinned MLX 0.32.0 / mlx-speech 0.4.3 runtime, the MLX model revisions in
 [MODEL_PROVENANCE.md](MODEL_PROVENANCE.md), a fixed seeded prompt, and three
-warm no-reference requests. Values are end-to-end WAV response times.
+warm no-reference requests. Values are end-to-end WAV response times. The
+baseline profile uses the upstream per-request AR compilation and full KV-cache
+allocation; the optimized profile caches the AR callable and grows the cache
+on demand.
 
-| Model | Cold total | Cold audio | Cold RTF | Warm total (mean) | Warm audio (mean) | Warm RTF (mean) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| MLX 4-bit | 5.77 s | 5.341 s | 1.080 | 4.993 s | 5.341 s | 0.935 |
-| MLX 8-bit | 8.19 s | 4.830 s | 1.696 | 7.043 s | 5.573 s | 1.264 |
+| Profile | Model | Cold total | Cold audio | Cold RTF | Warm total (mean) | Warm audio (mean) | Warm RTF (mean) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline | MLX 4-bit | 9.86 s | 5.248 s | 1.879 | 9.147 s | 5.341 s | 1.713 |
+| Optimized | MLX 4-bit | 6.94 s | 5.248 s | 1.322 | 6.457 s | 5.341 s | 1.209 |
+| Baseline | MLX 8-bit | 12.35 s | 4.830 s | 2.557 | 11.400 s | 5.573 s | 2.046 |
+| Optimized | MLX 8-bit | 9.21 s | 4.830 s | 1.907 | 8.573 s | 5.573 s | 1.538 |
 
 See [the detailed Apple benchmark record](benchmarks/RESULTS.md) for the
-individual runs and test controls. Re-run **Run benchmark** after installing
-your selected Mac models; local hardware, model revisions, and runtime state
-can materially change these figures.
+individual runs, the profile commands, and test controls. Re-run both profiles
+after installing your selected Mac models; local hardware, model revisions, and
+runtime state can materially change these figures.
 
 ## Uninstall
 

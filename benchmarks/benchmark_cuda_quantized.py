@@ -100,10 +100,20 @@ def main() -> None:
         parser.error(f"Missing benchmark model(s): {', '.join(sorted(missing))}")
     if not selected_models:
         parser.error("No compatible model is installed to benchmark.")
-    if args.profile != "current" and platform_name == "cuda" and bool(health.get("cuda_optimizations")) != (args.profile == "optimized"):
+    optimization_setting = (
+        health.get("cuda_optimizations")
+        if platform_name == "cuda"
+        else health.get("mlx_optimizations")
+    )
+    if args.profile != "current" and bool(optimization_setting) != (args.profile == "optimized"):
+        environment_name = (
+            "FISH_LAB_OPTIMIZATIONS"
+            if platform_name == "cuda"
+            else "FISH_LAB_MLX_OPTIMIZATIONS"
+        )
         parser.error(
             "The server profile does not match --profile. Restart the lab with "
-            f"FISH_LAB_OPTIMIZATIONS={'1' if args.profile == 'optimized' else '0'}."
+            f"{environment_name}={'1' if args.profile == 'optimized' else '0'}."
         )
 
     result: dict[str, Any] = {
@@ -113,6 +123,7 @@ def main() -> None:
             "platform": platform_name,
             "cuda_optimizations": health.get("cuda_optimizations"),
             "cuda_compile": health.get("cuda_compile"),
+            "mlx_optimizations": health.get("mlx_optimizations"),
         },
         "input": {"text": args.text, "seed": args.seed, "warm_runs": args.warm_runs},
         "models": {},

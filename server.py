@@ -49,6 +49,7 @@ FISH_LAB_PLATFORM = os.environ.get(
     "FISH_LAB_PLATFORM", "apple" if sys.platform == "darwin" else "cuda"
 )
 FISH_LAB_PYTORCH_INSTALLED = os.environ.get("FISH_LAB_PYTORCH_INSTALLED", "0") == "1"
+FISH_LAB_MLX_OPTIMIZATIONS = os.environ.get("FISH_LAB_MLX_OPTIMIZATIONS", "1") == "1"
 FISH_REFERENCE_DIR = Path(
     os.environ.get(
         "FISH_SPEECH_REFERENCE_DIR",
@@ -135,10 +136,10 @@ def benchmark_summary() -> dict[str, Any]:
             continue
     if platform_name == "apple":
         return {
-            "source": "M5 Pro MLX reference",
+            "source": "M5 Pro MLX optimized reference",
             "models": {
-                "mlx_4bit": {"rtf": 0.935},
-                "mlx_8bit": {"rtf": 1.264},
+                "mlx_4bit": {"rtf": 1.209},
+                "mlx_8bit": {"rtf": 1.538},
             },
         }
     return {"source": "No local benchmark yet", "models": {}}
@@ -477,6 +478,7 @@ class LabHandler(SimpleHTTPRequestHandler):
                 "fish_model_name": cuda_status.get("fish_model_name", FISH_LAB_CUDA_MODEL_NAME),
                 "platform": FISH_LAB_PLATFORM,
                 "pytorch_installed": FISH_LAB_PYTORCH_INSTALLED,
+                "mlx_optimizations": FISH_LAB_MLX_OPTIMIZATIONS,
                 "message": (
                     "Fish Speech is ready"
                     if ready
@@ -514,7 +516,7 @@ class LabHandler(SimpleHTTPRequestHandler):
             log_path = LAB_DIR / "runtime" / f"benchmark-{FISH_LAB_PLATFORM}.log"
             command = [
                 sys.executable,
-                str(LAB_DIR / "benchmarks" / "benchmark_cuda_quantized.py"),
+                str(LAB_DIR / "benchmarks" / "benchmark_models.py"),
                 "--url",
                 f"http://127.0.0.1:{self.server.server_address[1]}",
                 "--profile",

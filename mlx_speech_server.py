@@ -34,6 +34,7 @@ RUNTIMES: dict[str, Any] = {}
 # browser lab should remain responsive rather than become a voice library.
 REFERENCE_CACHE: OrderedDict[str, Any] = OrderedDict()
 REFERENCE_CACHE_LIMIT = 8
+MLX_OPTIMIZATIONS = os.environ.get("FISH_LAB_MLX_OPTIMIZATIONS", "1") == "1"
 
 
 class GrowingKVCache(KVCache):
@@ -62,14 +63,20 @@ class GrowingKVCache(KVCache):
 
 
 class CachedCompileFishS2ProRuntime(FishS2ProRuntime):
-    """Fish runtime that compiles its small AR head only once per loaded model."""
+    """Fish runtime with a selectable, reproducible MLX performance profile."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
         self._compiled_fast_forward: Any | None = None
         self.last_generation_timings: dict[str, float] = {}
 
-    def _new_cache(self, prompt_length: int, max_new_tokens: int) -> GrowingKVCache:
+    def _new_cache(self, prompt_length: int, max_new_tokens: int) -> KVCache:
+        if not MLX_OPTIMIZATIONS:
+            return KVCache(
+                num_layers=self.config.text_config.n_layer,
+                dim=self.config.text_config.dim,
+                max_length=prompt_length + max_new_tokens,
+            )
         return GrowingKVCache(
             num_layers=self.config.text_config.n_layer,
             dim=self.config.text_config.dim,
@@ -82,11 +89,12 @@ class CachedCompileFishS2ProRuntime(FishS2ProRuntime):
         *,
         max_new_tokens: int = 256,
     ) -> mx.array:
-        """Generate S2 codes while retaining MLX's compiled fast AR function.
+        """Generate S2 codes with the selected MLX benchmark profile.
 
-        The upstream runtime constructs ``mx.compile(model.fast_forward)`` on
-        each call.  Holding that compiled callable on the resident model avoids
-        repeated compiler-wrapper setup on the interactive request path.
+        The baseline profile uses the upstream per-request compiled AR callable
+        and full requested-token KV allocation. The optimized profile caches
+        that callable while the model remains loaded and grows the KV cache only
+        as needed. All other generation behavior stays identical.
         """
         num_codebooks = self.config.audio_decoder_config.num_codebooks
         cache = self._new_cache(int(prompt.shape[1]), max_new_tokens)
@@ -95,8 +103,12 @@ class CachedCompileFishS2ProRuntime(FishS2ProRuntime):
         forward = self.model(prompt[None, :, :], cache=cache)
         mx.eval(forward.logits, forward.hidden_states)
         prefill_seconds = time.perf_counter() - prefill_started_at
-        if self._compiled_fast_forward is None:
-            self._compiled_fast_forward = mx.compile(self.model.fast_forward)
+        if MLX_OPTIMIZATIONS:
+            if self._compiled_fast_forward is None:
+                self._compiled_fast_forward = mx.compile(self.model.fast_forward)
+            fast_forward = self._compiled_fast_forward
+        else:
+            fast_forward = mx.compile(self.model.fast_forward)
 
         generated = []
         recent_semantic_token_ids: list[int] = []
@@ -127,7 +139,7 @@ class CachedCompileFishS2ProRuntime(FishS2ProRuntime):
             step_codes = [mx.array([semantic_code], dtype=mx.int32)]
 
             for _codebook_idx in range(1, num_codebooks):
-                fast_logits = self._compiled_fast_forward(
+                fast_logits = fast_forward(
                     forward.hidden_states[:, -1:, :], previous_codebooks
                 )
                 next_codebook = mx.array(
@@ -295,6 +307,7 @@ class MLXSpeechHandler(BaseHTTPRequestHandler):
                     "status": "ok",
                     "models": available_models(),
                     "loaded": sorted(RUNTIMES),
+                    "mlx_optimizations": MLX_OPTIMIZATIONS,
                 },
                 HTTPStatus.OK,
             )

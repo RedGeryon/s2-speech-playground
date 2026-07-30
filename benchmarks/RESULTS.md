@@ -7,7 +7,7 @@ unified memory, and macOS 26.5.2. It uses the pinned MLX 0.32.0 / mlx-speech
 [MODEL_PROVENANCE.md](../MODEL_PROVENANCE.md), and reports end-to-end WAV
 response time.
 
-## Current results — 2026-07-30
+## Baseline and optimized results — 2026-07-30
 
 The fixed no-reference input was:
 
@@ -18,24 +18,72 @@ This is a steady Fish Speech benchmark line, spoken clearly at a natural pace.
 The seed was `20260730`. Each model has one cold request followed by three
 warm requests. `server_total_seconds` includes all browser-bridge and model
 generation work; `real_time_factor` is total time divided by generated WAV
-duration. No optional performance profile was enabled.
+duration. The two sessions used the same installed models, input, and
+MLX-only launch mode; only the AR-callable and KV-cache profile changed.
 
-| Model | Request | Total s | Audio s | RTF |
-| --- | --- | ---: | ---: | ---: |
-| MLX 4-bit | Cold | 5.770 | 5.341 | 1.080 |
-| MLX 4-bit | Warm 1 | 5.020 | 5.341 | 0.940 |
-| MLX 4-bit | Warm 2 | 4.980 | 5.341 | 0.932 |
-| MLX 4-bit | Warm 3 | 4.980 | 5.341 | 0.932 |
-| MLX 4-bit | Warm mean | 4.993 | 5.341 | 0.935 |
-| MLX 8-bit | Cold | 8.190 | 4.830 | 1.696 |
-| MLX 8-bit | Warm 1 | 7.890 | 5.573 | 1.416 |
-| MLX 8-bit | Warm 2 | 6.650 | 5.573 | 1.193 |
-| MLX 8-bit | Warm 3 | 6.590 | 5.573 | 1.183 |
-| MLX 8-bit | Warm mean | 7.043 | 5.573 | 1.264 |
+| Profile | Model | Request | Total s | Audio s | RTF |
+| --- | --- | --- | ---: | ---: | ---: |
+| Baseline | MLX 4-bit | Cold | 9.860 | 5.248 | 1.879 |
+| Baseline | MLX 4-bit | Warm 1 | 9.630 | 5.341 | 1.803 |
+| Baseline | MLX 4-bit | Warm 2 | 8.930 | 5.341 | 1.672 |
+| Baseline | MLX 4-bit | Warm 3 | 8.880 | 5.341 | 1.663 |
+| Baseline | MLX 4-bit | Warm mean | 9.147 | 5.341 | 1.713 |
+| Optimized | MLX 4-bit | Cold | 6.940 | 5.248 | 1.322 |
+| Optimized | MLX 4-bit | Warm 1 | 6.470 | 5.341 | 1.211 |
+| Optimized | MLX 4-bit | Warm 2 | 6.450 | 5.341 | 1.208 |
+| Optimized | MLX 4-bit | Warm 3 | 6.450 | 5.341 | 1.208 |
+| Optimized | MLX 4-bit | Warm mean | 6.457 | 5.341 | 1.209 |
+| Baseline | MLX 8-bit | Cold | 12.350 | 4.830 | 2.557 |
+| Baseline | MLX 8-bit | Warm 1 | 11.700 | 5.573 | 2.099 |
+| Baseline | MLX 8-bit | Warm 2 | 11.300 | 5.573 | 2.028 |
+| Baseline | MLX 8-bit | Warm 3 | 11.200 | 5.573 | 2.010 |
+| Baseline | MLX 8-bit | Warm mean | 11.400 | 5.573 | 2.046 |
+| Optimized | MLX 8-bit | Cold | 9.210 | 4.830 | 1.907 |
+| Optimized | MLX 8-bit | Warm 1 | 9.290 | 5.573 | 1.667 |
+| Optimized | MLX 8-bit | Warm 2 | 8.690 | 5.573 | 1.559 |
+| Optimized | MLX 8-bit | Warm 3 | 7.740 | 5.573 | 1.389 |
+| Optimized | MLX 8-bit | Warm mean | 8.573 | 5.573 | 1.538 |
 
-The current 4-bit profile is real-time on this hardware; the 8-bit profile is
-slower but remains useful as the higher-precision MLX comparison. These are
-hardware-specific results, not universal performance guarantees.
+The optimized profile improves warm RTF by about 29% for MLX 4-bit (1.713 to
+1.209) and 25% for MLX 8-bit (2.046 to 1.538). The optimized 4-bit profile is
+closer to real time on this hardware; the 8-bit profile remains useful as the
+higher-precision MLX comparison. These are hardware-specific results, not
+universal performance guarantees.
+
+## Reproduce the Apple profiles
+
+Run the two profiles in separate MLX-only lab sessions, with no other workload
+that materially consumes unified memory. Both commands test the same installed
+models, prompt, seed, cold request, and three warm requests; only the retained
+MLX AR-compile and KV-cache behavior changes.
+
+### Baseline
+
+```bash
+FISH_LAB_MODE=mlx FISH_LAB_MLX_OPTIMIZATIONS=0 bash scripts/start.sh
+python3 benchmarks/benchmark_models.py \
+  --profile baseline --models mlx_4bit,mlx_8bit \
+  --output benchmarks/results/apple-baseline.json
+```
+
+The baseline recreates the upstream per-request `mx.compile` AR callable and
+allocates the complete requested-token KV cache before generation.
+
+### Optimized
+
+Stop the baseline session with `Ctrl-C`, then run:
+
+```bash
+FISH_LAB_MODE=mlx FISH_LAB_MLX_OPTIMIZATIONS=1 bash scripts/start.sh
+python3 benchmarks/benchmark_models.py \
+  --profile optimized --models mlx_4bit,mlx_8bit \
+  --output benchmarks/results/apple-optimized.json
+```
+
+The optimized profile reuses the compiled AR callable while each model remains
+loaded and starts with a compact KV cache that grows only if generation needs
+it. Keep the two JSON artifacts with the release notes before replacing the
+reference table above.
 
 ## Retained improvements
 
@@ -62,9 +110,8 @@ hardware-specific results, not universal performance guarantees.
 ## Run the canonical benchmark
 
 Run **Run benchmark** from the browser to exercise every installed compatible
-Apple model with the same settings as this record. The JSON result is written
-locally to `benchmarks/results/local-apple.json` and intentionally remains
-untracked.
+Apple model in the currently running profile. The JSON result is written locally
+to `benchmarks/results/local-apple.json` and intentionally remains untracked.
 
 For the legacy MLX 4-bit microbenchmark, use:
 

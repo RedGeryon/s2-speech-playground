@@ -9,6 +9,7 @@ fish_port="${FISH_SPEECH_PORT:-8080}"
 mlx_speech_port="${FISH_MLX_SPEECH_PORT:-8082}"
 lab_port="${FISH_LAB_PORT:-8765}"
 lab_mode="${FISH_LAB_MODE:-all}"
+mlx_optimizations="${FISH_LAB_MLX_OPTIMIZATIONS:-1}"
 mlx_speech_venv="$lab_dir/.mlx-speech-venv"
 mlx_speech_model="$lab_dir/checkpoints/s2-pro-mlx-8bit"
 mlx_4bit_model="$lab_dir/checkpoints/s2-pro-mlx-4bit"
@@ -26,6 +27,13 @@ if [ "$lab_mode" != "all" ] && [ "$lab_mode" != "mlx" ]; then
   echo "FISH_LAB_MODE must be 'all' or 'mlx'."
   exit 1
 fi
+
+if [ "$mlx_optimizations" != "0" ] && [ "$mlx_optimizations" != "1" ]; then
+  echo "FISH_LAB_MLX_OPTIMIZATIONS must be '0' or '1'."
+  exit 1
+fi
+
+export FISH_LAB_MLX_OPTIMIZATIONS="$mlx_optimizations"
 
 if [ "$lab_mode" = "all" ] && [ "$full_model_installed" -eq 0 ]; then
   if [ "$mlx_8bit_installed" -eq 1 ]; then
@@ -107,6 +115,11 @@ if [ "$lab_mode" = "all" ]; then
   echo "Fish Speech is loading. Its log is at $runtime_dir/fish-speech.log"
 else
   echo "MLX-only mode keeps the full MPS model out of memory for the fastest MLX runs."
+fi
+if [ "$mlx_optimizations" = "1" ]; then
+  echo "MLX optimized profile is enabled (cached AR compile and grow-on-demand KV cache)."
+else
+  echo "MLX baseline profile is enabled (upstream AR compile and full KV allocation per request)."
 fi
 echo "Open http://127.0.0.1:$lab_port"
 python3 "$lab_dir/server.py" --host 127.0.0.1 --port "$lab_port"
